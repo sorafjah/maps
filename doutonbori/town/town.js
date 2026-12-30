@@ -14,7 +14,7 @@ async function bin(u) {
 
 const VERT = `
 attribute vec4 aInfo; attribute float aId; attribute vec2 aUv;
-uniform sampler2D tParts;
+uniform sampler2D tParts; uniform vec4 uB;
 varying vec2 vU; varying vec4 vInfo; varying vec4 vTint; varying float vId;
 vec4 part(int k){ int i=int(aId+.5); return texelFetch(tParts, ivec2((i%256)*4+k, i/256), 0); }
 vec3 qrot(vec4 q, vec3 v){ return v+2.*cross(q.xyz, cross(q.xyz,v)+q.w*v); }
@@ -28,9 +28,10 @@ if(pp.w<=0.) transformed=vec3(0./0.);
 
 export async function loadTown(opt = {}) {
   const base = opt.base || HERE, low = opt.quality === 'low', size = low ? 256 : 512;
-  const [meta, buf, fac, facM, sg] = await Promise.all([
+  const [meta, buf, fac, facM, sg, aMeta, aBuf] = await Promise.all([
     fetch(base + 'town.json' + V).then(r => r.json()), bin(base + 'town.bin.gz' + V),
-    img(base + 'facade.webp' + V), img(base + 'facade_m.webp' + V), img(base + 'signs.webp' + V)]);
+    img(base + 'facade.webp' + V), img(base + 'facade_m.webp' + V), img(base + 'signs.webp' + V),
+    opt.around && fetch(base + 'around.json' + V).then(r => r.json()), opt.around && bin(base + 'around.bin.gz' + V)]);
   // ---- 絵 ----
   const cv = document.createElement('canvas'); cv.width = size * FCOL; cv.height = size * FROW;
   const cx = cv.getContext('2d', { willReadFrequently: true }), arr = new Uint8Array(size * size * 4 * LAYERS);
@@ -50,21 +51,27 @@ export async function loadTown(opt = {}) {
   const tSign = new THREE.Texture(sgSrc);
   Object.assign(tSign, { colorSpace: THREE.SRGBColorSpace, flipY: false, anisotropy: opt.anisotropy ?? 4, needsUpdate: true });
   // ---- 部品ごとの状態（位置・向き・色・見える/見えない） ----
-  const objects = meta.objects, N = objects.length + 1, rows = Math.ceil(N * 2 / 256), P = new Float32Array(1024 * rows * 4);
+  const objects = meta.objects, N = objects.length + 1, rows = Math.ceil((N * 2 + 128) / 256), P = new Float32Array(1024 * rows * 4);
   const tParts = new THREE.DataTexture(P, 1024, rows, THREE.RGBAFormat, THREE.FloatType); tParts.needsUpdate = true;
   const at = (i, k) => (Math.floor(i / 256) * 1024 + (i % 256) * 4 + k) * 4;
   const put = (i, k, a) => P.set(a, at(i, k));
   const init = o => { put(o.id, 0, [o.x, o.y, o.z, 1]); put(o.id, 1, [0, 0, 0, 0]); put(o.id, 2, [0, 0, 0, 1]); put(o.id, 3, [...(o.tint || [1, 1, 1]), 1]); o.hidden = false; o.scaleY = 1; };
   for (const i of [0, N]) { put(i, 0, [0, 0, 0, 1]); put(i, 1, [0, 0, 0, 0]); put(i, 2, [0, 0, 0, 1]); put(i, 3, [1, 1, 1, 1]); }
   for (const o of objects) { init(o); put(o.id + N, 0, [o.x, o.y, o.z, 1]); put(o.id + N, 1, [-o.x, -o.y, -o.z, 0]); put(o.id + N, 2, [0, 0, 0, 1]); put(o.id + N, 3, [...(o.tint || [1, 1, 1]), 1]); }
+  if (aMeta) aMeta.palette.forEach((c, k) => { put(N * 2 + k, 0, [0, 0, 0, 1]); put(N * 2 + k, 1, [0, 0, 0, 0]); put(N * 2 + k, 2, [0, 0, 0, 1]); put(N * 2 + k, 3, [...c, 1]); });   // まわりの町の色
   // ---- 材質 ----
-  const uni = { tFac: { value: tFac }, tSign: { value: tSign }, tParts: { value: tParts }, uNight: { value: 0 }, uTime: { value: 0 } };
+  const uni = { tFac: { value: tFac }, tSign: { value: tSign }, tParts: { value: tParts }, uNight: { value: 0 }, uTime: { value: 0 }, uB: { value: new THREE.Vector4(...meta.bounds) } };
   const patch = (m, sign) => {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, uni);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VERT)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=qrot(part(2),normal);')
-        .replace('#include <begin_vertex>', MOVE + 'vU=aUv; vInfo=aInfo; vTint=part(3); vId=aId;');
+        .replace('#include <begin_vertex>', MOVE + 'vU=aUv; vInfo=aInfo; vTint=part(3); vId=aId;')
+        // 町の外側は、遠くなるほど かすみに とける
+        .replace('#include <fog_vertex>', `#include <fog_vertex>
+#ifdef USE_FOG
+vec2 wq=(modelMatrix*vec4(transformed,1.)).xz; vFogDepth+=1500.*smoothstep(330.,665.,length(max(max(uB.xy-wq,wq-uB.zw),0.)));
+#endif`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
 uniform sampler2DArray tFac; uniform sampler2D tSign; uniform float uNight,uTime;
@@ -104,22 +111,28 @@ else if(wall){
   // ---- 形 ----
   const group = new THREE.Group(); group.name = 'doutonbori';
   const [oV, oI, oG, oB, oT] = meta.off, chunks = [];
-  for (const c of meta.chunks) {
+  function unpack(c, buf, oV, oI, add) {
     const n = c.nv, s16 = new Int16Array(buf, oV + c.v, n * 10), s8 = new Int8Array(buf, oV + c.v, n * 20), u8 = new Uint8Array(buf, oV + c.v, n * 20);
     const p = new Int16Array(n * 4), nr = new Int8Array(n * 4), uv = new Int16Array(n * 2), inf = new Uint8Array(n * 4), id = new Uint16Array(n * 2);
     for (let i = 0; i < n; i++) {
       const a = i * 10, b = i * 20;
-      p[i * 4] = s16[a]; p[i * 4 + 1] = s16[a + 1]; p[i * 4 + 2] = s16[a + 2]; id[i * 2] = s16[a + 3];
+      p[i * 4] = s16[a]; p[i * 4 + 1] = s16[a + 1]; p[i * 4 + 2] = s16[a + 2]; id[i * 2] = s16[a + 3] + add;
       for (let k = 0; k < 3; k++) nr[i * 4 + k] = s8[b + 8 + k];
       uv[i * 2] = s16[a + 6]; uv[i * 2 + 1] = s16[a + 7];
       for (let k = 0; k < 4; k++) inf[i * 4 + k] = u8[b + 16 + k];
     }
-    const at_ = { p, nr, uv, inf, id, ix: new Uint16Array(buf, oI + c.i, c.ni) };
-    chunks.push({ mat: c.mat, ...at_ });
+    return { p, nr, uv, inf, id, ix: new Uint16Array(buf, oI + c.i, c.ni) };
+  }
+  function chunkMesh(c, at_, par, shadow) {
     const g = geo(at_, c.mat), mn = new THREE.Vector3(...c.min), mx = new THREE.Vector3(...c.max);
     g.boundingBox = new THREE.Box3(mn, mx); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
-    const m = new THREE.Mesh(g, mats[c.mat]); m.customDepthMaterial = depth; m.castShadow = m.receiveShadow = true; m.raycast = () => { }; m.matrixAutoUpdate = false; group.add(m);
+    const m = new THREE.Mesh(g, mats[c.mat]); m.customDepthMaterial = depth; m.castShadow = shadow; m.receiveShadow = true; m.raycast = () => { };
+    m.position.set(c.x || 0, 0, c.z || 0); m.updateMatrix(); m.matrixAutoUpdate = false; par.add(m);
   }
+  for (const c of meta.chunks) { const at_ = unpack(c, buf, oV, oI, 0); chunks.push({ mat: c.mat, ...at_ }); chunkMesh(c, at_, group, true); }
+  // まわりの町（見るだけ。当たり判定なし、影は落とさない）
+  let around = null;
+  if (aMeta) { around = new THREE.Group(); around.name = 'around'; for (const c of aMeta.chunks) chunkMesh(c, unpack(c, aBuf, 0, aMeta.io, N * 2), around, false); group.add(around); }
   function geo(a, mat) {
     const g = new THREE.BufferGeometry(), n16 = (x, s, nm) => { const q = new THREE.BufferAttribute(x, s, nm); return q; };
     g.setAttribute('position', n16(a.p, 4)); g.setAttribute('normal', n16(a.nr, 4, true));
@@ -138,9 +151,12 @@ else if(wall){
   }
   const tGlow = new THREE.DataTexture(gl, 256, 2); tGlow.minFilter = tGlow.magFilter = THREE.LinearFilter; tGlow.needsUpdate = true;
   const wm = new THREE.ShaderMaterial({
-    fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tGlow: { value: tGlow }, uNight: uni.uNight, uTime: uni.uTime, uSky: { value: new THREE.Color(0x9cc8e8) } },
-    vertexShader: `varying vec3 vW; #include <fog_pars_vertex>
+    fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tGlow: { value: tGlow }, uNight: uni.uNight, uTime: uni.uTime, uB: uni.uB, uSky: { value: new THREE.Color(0x9cc8e8) } },
+    vertexShader: `varying vec3 vW; uniform vec4 uB; #include <fog_pars_vertex>
 void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=position; vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition; #include <fog_vertex>
+#ifdef USE_FOG
+vFogDepth+=1500.*smoothstep(330.,665.,length(max(max(uB.xy-w.xz,w.xz-uB.zw),0.)));
+#endif
 }`.replace(/ #include/g, '\n#include').replace('<fog_vertex>', '<fog_vertex>\n').replace('<fog_pars_vertex>', '<fog_pars_vertex>\n'),
     fragmentShader: `varying vec3 vW; uniform sampler2D tGlow; uniform float uNight,uTime; uniform vec3 uSky;
 #include <common>
@@ -165,6 +181,10 @@ void main(){
   #include <fog_fragment>
 }` });
   const water = new THREE.Mesh(wg, wm); water.name = 'water'; group.add(water);
+  if (aMeta) {
+    const v = aMeta.water.v, q = new Float32Array(v.length / 2 * 3), ge = new THREE.BufferGeometry(); for (let i = 0; i < v.length / 2; i++) { q[i * 3] = v[i * 2]; q[i * 3 + 1] = W.y; q[i * 3 + 2] = v[i * 2 + 1]; }
+    ge.setAttribute('position', new THREE.BufferAttribute(q, 3)); ge.setIndex(aMeta.water.i); around.add(new THREE.Mesh(ge, wm));
+  }
 
   // ---- 当たり判定と地面 ----
   const G = meta.ground, Gd = new Int16Array(buf, oG, G.nx * G.nz), Gb = new Int16Array(buf, oB, G.nx * G.nz), Gt = new Uint8Array(buf, oT, G.nx * G.nz);
@@ -232,7 +252,7 @@ void main(){
   // ---- 動かす・隠す・壊す ----
   const O = o => typeof o === 'number' ? byId[o] : o, dirty = () => { tParts.needsUpdate = true; town.changed = true; }, anim = new Map(), Q = new THREE.Quaternion(), AX = new THREE.Vector3();
   const town = {
-    group, meta, objects, byId, uniforms: uni, water, bounds: meta.bounds, changed: true,
+    group, around, meta, objects, byId, uniforms: uni, water, bounds: meta.bounds, changed: true,
     buildings: objects.filter(o => o.kind === 'building'),
     ground, kindAt, touching, pushOut, raycast,
     hide(o) { o = O(o); o.hidden = true; P[at(o.id, 0) + 3] = 0; anim.delete(o); dirty(); },

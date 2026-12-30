@@ -14,7 +14,10 @@ town.setNight(1);          // 0=昼 1=夜（窓・看板・川が光る）。空
 town.update(dt);
 ```
 
-`town/` フォルダ（約4MB）をまるごとコピーして使ってもよい。
+- まわりの町なみ：`loadTown({ around: true })` で、外側 約700m の景色（約6,400軒、12万三角形、2MB）が付く。見るだけで、当たり判定なし、壊せない、影は落とさない。`town.around.visible=false` で消せる
+- 遠くは `scene.fog` のかすみに溶ける作りなので、`around` を使うときは Fog を入れる（ビューアは 260〜1150m）。空の地平線と床も Fog と同じ色にすると切れ目が出ない
+
+`town/` フォルダ（約6MB）をまるごとコピーして使ってもよい。
 
 - 単位は m。x=東、z=南、y=標高。原点は戎橋の中央。範囲は `town.bounds` = [x最小, z最小, x最大, z最大]
 - 影：`renderer.shadowMap` を使えばそのまま影が出る。建物は動かないので `shadowMap.autoUpdate=false` にして、壊したときだけ `needsUpdate=true` にすると軽い
@@ -54,7 +57,8 @@ Blender などで使うときは、建物1軒＝1部品の GLB：https://sorafja
 ## 本物のデータと、想像で作ったところ
 - 本物：建物の位置・形・高さ（川の両側は屋根の形つき＝LOD2、南端は箱＝LOD1）、道の形、川と橋の位置、横断歩道、地面の高さ
 - PLATEAU のこの範囲には壁の写真が入っていない（2025年度版で確認）。窓・壁の色・店先はコードで描いた
+- まわりの町なみ（外側 約700m）も本物の位置と高さ（LOD1 の箱、小さな家は遠いほど省略）。道・川・高速道路の位置も実データ。壁の色と窓、橋の細部は想像
 - 想像：看板（店名と絵はすべて架空）、屋上の設備、観覧車・橋・アーケードの細部、並木と街灯、水面（標高0.5m）・遊歩道（1.3mと2.3m）・高速道路（地面から11m）の高さ
 
 ## 作り直すとき（tools/）
-`ex.py`（PLATEAU の CityGML を読む）→ `build.py <作業フォルダ> ../town <版>`（組み立て）、`art.mjs`（壁と看板の絵）、`glb.py`（GLB）。更新したら `?v=日付` と VERSION をそろえる。確認は `test/`。
+`ex.py`（PLATEAU の CityGML を読む）→ `build.py <作業フォルダ> ../town <版>`（組み立て）、`art.mjs`（壁と看板の絵）、`glb.py`（GLB）。まわりは `around_ex.py`・`around_ov.py`・`around_dem.py` → `around.py <作業フォルダ> ../town`（build.py のあとに）。更新したら `?v=日付` と VERSION をそろえる。確認は `test/`。
