@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<title>道頓堀の空さんぽ</title>
+<meta name="description" content="戎橋のまわり約800m×560mを、実際の地図データから作った3Dの町。指1本で飛んで見て回れます。">
+<meta property="og:title" content="道頓堀の空さんぽ"><meta property="og:description" content="実際の地図データから作った3Dの道頓堀を、指1本で飛んで見て回る">
+<meta property="og:type" content="website"><meta property="og:url" content="https://sorafjah.github.io/maps/doutonbori/"><meta property="og:image" content="https://sorafjah.github.io/maps/doutonbori/ogp.jpg?v=20261230a"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="viewer/style.css?v=20261230a">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head><body>
+<!-- build 2026-12-30a -->
+<canvas id="c"></canvas>
+<div id="stick"><i></i></div>
+<div id="hud">
+  <div id="right">
+    <button id="bHelp" aria-label="使い方">？</button>
+    <button id="bNight"><span class="ic">☀</span><b><ruby>昼<rt>ひる</rt></ruby></b></button>
+    <button id="bPlace"><span class="ic">⌖</span><b><ruby>場所<rt>ばしょ</rt></ruby></b></button>
+    <button id="bBreak"><span class="ic">💥</span><b>こわす</b></button>
+    <button id="bBack" hidden><span class="ic">↺</span><b>もどす</b></button>
+  </div>
+  <div id="place"></div><div id="tip"></div>
+  <div id="cred"><span id="ver"></span> 建物 国土交通省 PLATEAU ／ 地面 国土地理院 ／ © OpenStreetMap contributors <button id="bData">くわしく</button></div>
+</div>
+<div id="help" class="sheet"><div class="card">
+  <h1><ruby>道頓堀<rt>どうとんぼり</rt></ruby>の<ruby>空<rt>そら</rt></ruby>さんぽ</h1>
+  <div class="how">
+    <figure><svg viewBox="0 0 150 100"><rect x="8" y="8" width="134" height="84" rx="10" class="ph"/><path d="M75 62V26m-13 13 13-14 13 14" class="ar"/><circle cx="75" cy="72" r="13" class="tc"/><circle cx="75" cy="72" r="20" class="tr"/></svg>
+      <figcaption><b><ruby>押<rt>お</rt></ruby>しつづける</b><br>まえに とぶ</figcaption></figure>
+    <figure><svg viewBox="0 0 150 100"><rect x="8" y="8" width="134" height="84" rx="10" class="ph"/><circle cx="75" cy="50" r="13" class="tc"/><path d="M53 50H24m10-10-11 10 11 10M97 50h29m-10-10 11 10-11 10M75 32V16m-8 7 8-8 8 8M75 68v16m-8-7 8 8 8-8" class="ar"/></svg>
+      <figcaption><b><ruby>押<rt>お</rt></ruby>したまま うごかす</b><br>まがる・のぼる・おりる</figcaption></figure>
+    <figure><svg viewBox="0 0 150 100"><rect x="8" y="8" width="134" height="84" rx="10" class="ph"/><circle cx="62" cy="58" r="13" class="tc off"/><path d="M84 40c14-14 26-10 30-18m-9 1 10-3 2 10" class="ar"/><path d="M36 84h52" class="ar"/></svg>
+      <figcaption><b>ゆびを はなす</b><br>その<ruby>場<rt>ば</rt></ruby>で とまる</figcaption></figure>
+  </div>
+  <p class="btns"><span>☀ <ruby>昼<rt>ひる</rt></ruby>と<ruby>夜<rt>よる</rt></ruby></span><span>⌖ <ruby>名所<rt>めいしょ</rt></ruby>へ いく</span><span>💥 <ruby>建物<rt>たてもの</rt></ruby>を さわって こわす</span></p>
+  <p class="pc">パソコン：W A S D か ↑↓←→ でとぶ、マウスで<ruby>向<rt>む</rt></ruby>き、Q・Eで<ruby>上下<rt>じょうげ</rt></ruby></p>
+  <button id="go" disabled><span id="goT">よみこみ<ruby>中<rt>ちゅう</rt></ruby>…</span></button>
+</div></div>
+<div id="data" class="sheet" hidden><div class="card data">
+  <h2>この<ruby>町<rt>まち</rt></ruby>の データについて</h2>
+  <dl>
+    <dt><ruby>建物<rt>たてもの</rt></ruby>・<ruby>道<rt>みち</rt></ruby>の<ruby>形<rt>かたち</rt></ruby></dt><dd>「<a href="https://www.geospatial.jp/ckan/dataset/plateau" target="_blank" rel="noopener">3D都市モデル（Project PLATEAU）大阪市（2025年度）</a>」（国土交通省）を加工して作成。<a href="https://www.mlit.go.jp/plateau/site-policy/" target="_blank" rel="noopener">利用条件</a>（出典を書けば、商用でも利用・加工できます）</dd>
+    <dt><ruby>地面<rt>じめん</rt></ruby>の<ruby>高<rt>たか</rt></ruby>さ</dt><dd>「<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル 標高タイル（基盤地図情報数値標高モデル DEM5A）</a>」（国土地理院）を加工して作成。</dd>
+    <dt><ruby>川<rt>かわ</rt></ruby>・<ruby>橋<rt>はし</rt></ruby>・<ruby>歩道<rt>ほどう</rt></ruby>・<ruby>高速道路<rt>こうそくどうろ</rt></ruby>の<ruby>位置<rt>いち</rt></ruby></dt><dd><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>（ODbL 1.0）。Overture Maps Foundation の配布データから取得。</dd>
+    <dt><ruby>想像<rt>そうぞう</rt></ruby>で<ruby>作<rt>つく</rt></ruby>ったところ</dt><dd>壁の窓と色、看板（店の名前と絵はすべて架空）、観覧車・橋・アーケードの細かい形、並木と街灯、川の水面・遊歩道・高速道路の高さ。実際の店や建物の様子とは違います。</dd>
+  </dl>
+  <button id="dClose">とじる</button>
+</div></div>
+<div id="turn"><div><svg viewBox="0 0 120 90"><rect x="8" y="14" width="34" height="62" rx="6" class="ph"/><path d="M54 34c14-10 26-4 30 8m-10-2 11 4 4-12" class="ar"/><rect x="54" y="50" width="58" height="32" rx="6" class="ph"/></svg><p>スマホを <ruby>横<rt>よこ</rt></ruby>に してね</p></div></div>
+<div id="err" hidden></div>
+<script type="module" src="viewer/viewer.js?v=20261230a"></script>
+</body></html>

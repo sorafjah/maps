@@ -1,0 +1,4 @@
+import {open} from './lib.mjs';const {p,done}=await open({w:1200,h:630,url:'index.html?q=high'});await p.waitForFunction(()=>window.__game?.state.ready,{timeout:60000});
+await p.evaluate(async()=>{const g=__game;document.querySelector('#help').hidden=true;document.querySelector('#hud').style.display='none';g.api.manual(true);await document.fonts.load('700 80px "BIZ UDPGothic"','道頓堀の空さんぽ');g.api.night(1);g.camera.fov=58;g.api.view([2,12.5,-13],[-27,11,8]);g.api.tick(8);g.camera.fov=58;
+ const d=document.createElement('div');d.style.cssText='position:fixed;right:44px;bottom:34px;text-align:right;color:#fff;font:700 76px/1.15 "BIZ UDPGothic";text-shadow:0 0 14px #000,0 0 30px #000,0 3px 6px #000';d.innerHTML='道頓堀の空さんぽ<div style="font-size:30px;margin-top:8px">実際の地図データから作った3Dの町</div>';document.body.append(d)});
+await p.waitForTimeout(300);await p.screenshot({path:process.argv[2],type:'jpeg',quality:86});await done();

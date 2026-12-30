@@ -1,0 +1,35 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#a9cbe0;font-family:"BIZ UDPGothic",sans-serif;color:#1c2430;touch-action:manipulation;overscroll-behavior:none}
+body{position:fixed;inset:0}
+#c{position:fixed;left:0;top:0;width:100vw;height:100dvh;touch-action:none;display:block;outline:none}
+button{font:inherit;border:0;cursor:pointer;color:inherit}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#right{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+#right button{pointer-events:auto;min-width:86px;height:44px;border-radius:12px;background:rgba(16,24,38,.72);color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 11px}
+#right button b{font-weight:700;white-space:nowrap}#right .ic{font-size:17px;line-height:1}
+#right #bHelp{min-width:44px;width:44px;font-size:21px;font-weight:700;padding:0}
+#right button.on{background:#e23a26}
+#right button:active{transform:scale(.96)}
+rt{font-size:.5em;font-weight:400}
+#place{position:absolute;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(16,24,38,.72);color:#fff;border-radius:12px;padding:7px 18px 6px;font-size:18px;font-weight:700;opacity:0;transition:opacity .4s;white-space:nowrap}
+#tip{position:absolute;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(255,255,255,.92);border-radius:12px;padding:8px 18px;font-size:16px;font-weight:700;opacity:0;transition:opacity .4s;white-space:nowrap}
+#place.on,#tip.on{opacity:1}
+#cred{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(5px + env(safe-area-inset-bottom));font-size:10px;line-height:1.3;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+#cred button{pointer-events:auto;background:rgba(16,24,38,.72);color:#fff;border-radius:9px;height:36px;padding:0 12px;font-size:12px;margin-left:6px;text-shadow:none;vertical-align:middle}
+#stick{position:fixed;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(255,255,255,.1);pointer-events:none;opacity:0;transition:opacity .15s}
+#stick.on{opacity:1}#stick i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.75)}
+.sheet{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,18,34,.38);padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.card{background:#fff;border-radius:18px;max-width:640px;width:100%;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:16px 22px 16px;text-align:center}
+.card h1{font-size:25px;margin:0 0 8px;line-height:1.5}.card h2{font-size:20px;margin:0 0 6px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.how figure{margin:0}.how svg{width:100%;max-height:104px}
+.how figcaption{font-size:14px;line-height:1.7}.how b{font-size:15px}
+.ph{fill:#dcebf5;stroke:#1c2430;stroke-width:3}.ar{fill:none;stroke:#1f6fd0;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.tc{fill:#e23a26}.tc.off{fill:none;stroke:#e23a26;stroke-width:3;stroke-dasharray:5 5}.tr{fill:none;stroke:#e23a26;stroke-width:3;opacity:.5}
+.btns{display:flex;flex-wrap:wrap;gap:2px 20px;justify-content:center;font-size:14px;margin:8px 0 2px;line-height:1.8}.pc{font-size:12px;color:#5a6472;margin:2px 0 8px;line-height:1.7}
+#go,#dClose{background:#e23a26;color:#fff;font-size:20px;font-weight:700;border-radius:14px;min-height:52px;padding:4px 44px}#go:disabled{background:#8b95a1}
+.data{text-align:left}.data h2{text-align:center}.data dl{margin:0 0 12px;font-size:13px;line-height:1.7}.data dt{font-weight:700;margin-top:6px;font-size:14px}.data dd{margin:0}.data a{color:#1557b0}#dClose{display:block;margin:0 auto;font-size:17px;min-height:46px}
+#turn{position:fixed;inset:0;background:#12203a;color:#fff;display:none;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:700;z-index:9}#turn svg{width:180px}
+#err{position:fixed;inset:auto 12px 12px;background:#fff;border-radius:12px;padding:12px;z-index:10;font-size:14px}
+@media (max-height:380px){.card{padding:8px 18px 9px;max-width:620px}.card h1{font-size:19px;margin:0 0 2px}.how svg{max-height:70px}.how figcaption{font-size:12px;line-height:1.55}.how b{font-size:13px}.btns{font-size:12px;margin:3px 0 0}.pc{display:none}#go{min-height:44px;font-size:18px;margin-top:4px}#right{gap:7px}#right button{height:40px;font-size:14px;min-width:80px}#right #bHelp{min-width:40px;width:40px}}
+@media (min-width:900px) and (min-height:600px){.card{max-width:760px;padding:26px 34px}.card h1{font-size:32px}.how figcaption{font-size:17px}.how b{font-size:19px}.how svg{max-height:140px}.btns{font-size:17px}.pc{font-size:15px}#right button{height:52px;font-size:18px;min-width:110px}#right #bHelp{min-width:52px;width:52px}#cred{font-size:12px}.data dl{font-size:15px}}
+@media (orientation:portrait) and (max-width:900px) and (pointer:coarse){#turn{display:flex}}
